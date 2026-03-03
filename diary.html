@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>少女心事 - 日记录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: #fef7fb; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .back-btn { padding: 10px 20px; background: #f8d7da; color: #ff7096; border: none; border-radius: 12px; font-size: 14px; cursor: pointer; }
+        h1 { color: #ff7096; font-size: 24px; }
+        .mood-wrap { margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
+        .mood-wrap label { color: #ff8fab; font-weight: 500; font-size: 16px; }
+        #moodInput { flex: 1; padding: 12px; border: 1px solid #ffd6e0; border-radius: 12px; font-size: 16px; outline: none; }
+        #diaryContent { width: 100%; height: 220px; padding: 15px; border: 1px solid #ffd6e0; border-radius: 12px; font-size: 16px; resize: none; outline: none; margin-bottom: 15px; }
+        .save-btn { width: 100%; padding: 14px; border: none; border-radius: 12px; background: #ff8fab; color: #fff; font-size: 16px; cursor: pointer; margin-bottom: 30px; }
+        .save-btn:hover { background: #ff7096; }
+        .diary-list { margin-top: 20px; }
+        .diary-item { background: #fff; padding: 20px; border-radius: 16px; margin-bottom: 15px; box-shadow: 0 2px 10px rgba(255, 182, 193, 0.2); }
+        .item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .mood-tag { color: #ff7096; font-weight: 500; font-size: 16px; }
+        .item-time { color: #999; font-size: 14px; }
+        .item-content { color: #333; line-height: 1.8; margin-bottom: 15px; white-space: pre-wrap; }
+        .item-actions { display: flex; gap: 10px; justify-content: flex-end; }
+        .del-btn { padding: 8px 16px; background: #f8d7da; color: #ff7096; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <button class="back-btn" onclick="location.href='index.html'">返回首页</button>
+        <h1>写日记</h1>
+    </div>
+
+    <div class="mood-wrap">
+        <label>此刻心情：</label>
+        <input type="text" id="moodInput" placeholder="输入你的心情吧...">
+    </div>
+
+    <textarea id="diaryContent" placeholder="写下今天的心事吧..."></textarea>
+    <button class="save-btn" onclick="saveDiary()">保存日记</button>
+
+    <div class="diary-list" id="diaryList"></div>
+
+    <script>
+        // 登录校验
+        if (localStorage.getItem('isLogin') !== 'true' || !localStorage.getItem('currentUser')) {
+            location.href = 'login.html';
+        }
+
+        const currentUser = localStorage.getItem('currentUser');
+        const DIARY_KEY = `diary_${currentUser}`;
+        const TRASH_KEY = `trash_${currentUser}`;
+
+        // 初始化加载日记
+        function loadDiaries() {
+            const diaries = JSON.parse(localStorage.getItem(DIARY_KEY) || '[]');
+            const listEl = document.getElementById('diaryList');
+            listEl.innerHTML = '';
+            if (diaries.length === 0) {
+                listEl.innerHTML = '<p style="text-align:center; color:#999; padding:20px">暂无日记，写下第一篇吧～</p>';
+                return;
+            }
+            // 按时间倒序排列
+            diaries.sort((a, b) => b.timestamp - a.timestamp);
+            diaries.forEach((item, index) => {
+                const timeStr = new Date(item.timestamp).toLocaleString();
+                listEl.innerHTML += `
+                    <div class="diary-item">
+                        <div class="item-header">
+                            <span class="mood-tag">${item.mood || '无心情'}</span>
+                            <span class="item-time">${timeStr}</span>
+                        </div>
+                        <div class="item-content">${item.content.replace(/\n/g, '<br>')}</div>
+                        <div class="item-actions">
+                            <button class="del-btn" onclick="deleteDiary(${index})">删除</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // 保存日记
+        function saveDiary() {
+            const mood = document.getElementById('moodInput').value.trim();
+            const content = document.getElementById('diaryContent').value.trim();
+            if (!content) {
+                alert('日记内容不能为空！');
+                 return;
+             }
+             const diaries = JSON.parse(localStorage.getItem(DIARY_KEY) || '[]');
+             diaries.push({
+                 mood: mood,
+                 content: content,
+                 timestamp: Date.now()
+             });
+             localStorage.setItem(DIARY_KEY, JSON.stringify(diaries));
+             // 清空输入
+             document.getElementById('moodInput').value = '';
+             document.getElementById('diaryContent').value = '';
+             loadDiaries();
+             alert('保存成功！');
+         }
+         // 删除日记（移至回收站）
+         function deleteDiary(index) {
+            if (!confirm('确定要删除这篇日记吗？会移至回收站哦～')) return;
+             const diaries = JSON.parse(localStorage.getItem(DIARY_KEY) || '[]');
+             const [deletedItem] = diaries.splice(index, 1);
+             localStorage.setItem(DIARY_KEY, JSON.stringify(diaries));
+             // 加入回收站
+             const trash = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]');
+             trash.push(deletedItem);
+             localStorage.setItem(TRASH_KEY, JSON.stringify(trash));
+             loadDiaries();
+         }
+         // 页面加载时执行
+         loadDiaries();
+     </script>
+ </body>
+ </html>

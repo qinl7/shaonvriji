@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>少女心事 - 设置</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: #fef7fb; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .back-btn { padding: 10px 20px; background: #f8d7da; color: #ff7096; border: none; border-radius: 12px; font-size: 14px; cursor: pointer; }
+        h1 { color: #ff7096; font-size: 24px; }
+        .btn-wrap { display: flex; flex-direction: column; gap: 15px; margin-bottom: 40px; }
+        .setting-btn { padding: 16px; border: none; border-radius: 16px; font-size: 18px; cursor: pointer; color: #fff; text-align: center; }
+        .trash-btn { background: #f8a5b5; }
+        .logout-btn { background: #ff8fab; }
+        .trash-box { display: none; margin-top: 20px; }
+        .trash-box.show { display: block; }
+        h2 { color: #ff7096; font-size: 20px; margin-bottom: 20px; }
+        .trash-list { margin-top: 15px; }
+        .trash-item { background: #fff; padding: 18px; border-radius: 16px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(255, 182, 193, 0.2); }
+        .item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .mood-tag { color: #ff7096; font-size: 15px; }
+        .item-time { color: #999; font-size: 13px; }
+        .item-content { color: #666; line-height: 1.6; margin-bottom: 12px; white-space: pre-wrap; font-size: 14px; }
+        .item-actions { display: flex; gap: 8px; justify-content: flex-end; }
+        .restore-btn { padding: 6px 14px; background: #d4edda; color: #28a745; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; }
+        .del-forever-btn { padding: 6px 14px; background: #f8d7da; color: #dc3545; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; }
+        .empty-tip { text-align: center; color: #999; padding: 20px; font-size: 15px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <button class="back-btn" onclick="location.href='index.html'">返回首页</button>
+        <h1>设置</h1>
+    </div>
+
+    <div class="btn-wrap">
+        <button class="setting-btn trash-btn" onclick="toggleTrash()">往日录</button>
+        <button class="setting-btn logout-btn" onclick="logout()">退出登录</button>
+    </div>
+
+    <div class="trash-box" id="trashBox">
+        <h2>回收站</h2>
+        <div class="trash-list" id="trashList"></div>
+    </div>
+
+    <script>
+        // 登录校验
+        if (localStorage.getItem('isLogin') !== 'true' || !localStorage.getItem('currentUser')) {
+            location.href = 'login.html';
+        }
+
+        const currentUser = localStorage.getItem('currentUser');
+        const DIARY_KEY = `diary_${currentUser}`;
+        const TRASH_KEY = `trash_${currentUser}`;
+
+        // 切换回收站显示
+        function toggleTrash() {
+            const trashBox = document.getElementById('trashBox');
+            trashBox.classList.toggle('show');
+            if (trashBox.classList.contains('show')) {
+                loadTrash();
+            }
+        }
+
+        // 加载回收站
+        function loadTrash() {
+            const trash = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]');
+            const listEl = document.getElementById('trashList');
+            listEl.innerHTML = '';
+            if (trash.length === 0) {
+                listEl.innerHTML = '<div class="empty-tip">回收站空空如也～</div>';
+                return;
+            }
+            // 按删除时间倒序
+            trash.sort((a, b) => b.timestamp - a.timestamp);
+            trash.forEach((item, index) => {
+                const timeStr = new Date(item.timestamp).toLocaleString();
+                listEl.innerHTML += `
+                    <div class="trash-item">
+                        <div class="item-header">
+                            <span class="mood-tag">${item.mood || '无心情'}</span>
+                            <span class="item-time">${timeStr}</span>
+                        </div>
+                        <div class="item-content">${item.content.replace(/\n/g, '<br>')}</div>
+                        <div class="item-actions">
+                            <button class="restore-btn" onclick="restoreDiary(${index})">恢复</button>
+                            <button class="del-forever-btn" onclick="delForever(${index})">彻底删除</button>
+                         </div>
+                     </div>
+                 `;
+             });
+         }
+         // 恢复日记
+         function restoreDiary(index) {
+             const trash = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]');
+             const [restoredItem] = trash.splice(index, 1);
+             localStorage.setItem(TRASH_KEY, JSON.stringify(trash));
+             // 恢复到日记列表
+             const diaries = JSON.parse(localStorage.getItem(DIARY_KEY) || '[]');
+             diaries.push(restoredItem);
+             localStorage.setItem(DIARY_KEY, JSON.stringify(diaries));
+             loadTrash();
+             alert('恢复成功！');
+         }
+         // 彻底删除
+         function delForever(index) {
+             if (!confirm('确定要彻底删除吗？此操作不可恢复！')) return;
+             const trash = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]');
+             trash.splice(index, 1);
+             localStorage.setItem(TRASH_KEY, JSON.stringify(trash));
+             loadTrash();
+         }
+         // 退出登录
+         function logout() {
+             if (confirm('确定要退出登录吗？')) {
+                 localStorage.removeItem('isLogin');
+                 localStorage.removeItem('currentUser');
+                 location.href = 'login.html';
+             }
+         }
+     </script>
+ </body>
+ </html>

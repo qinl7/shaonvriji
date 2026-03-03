@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>少女心事 - 首页</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        html, body { height: 100%; background: #fef7fb; }
+        .container { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+        #datetime { font-size: 18px; color: #ff8fab; margin-bottom: 30px; font-weight: 500; }
+        h1 { font-size: 42px; color: #ff7096; margin-bottom: 15px; text-shadow: 1px 1px 3px rgba(255, 112, 150, 0.2); }
+        h2 { font-size: 20px; color: #f8a5b5; margin-bottom: 20px; font-weight: 400; }
+        .quote { font-size: 16px; color: #666; margin-bottom: 40px; line-height: 1.6; max-width: 400px; }
+        .btn-group { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; }
+        .btn { padding: 14px 28px; border: none; border-radius: 16px; font-size: 16px; cursor: pointer; color: #fff; }
+        .diary-btn { background: #ff8fab; }
+        .setting-btn { background: #f8a5b5; }
+        .btn:hover { opacity: 0.9; transform: scale(0.98); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="datetime"></div>
+        <h1>少女心事</h1>
+        <h2>深深的话我们浅浅的说</h2>
+        <p class="quote">唯有文字的力量，能够宣告生命曾经在场</p>
+        <div class="btn-group">
+            <button class="btn diary-btn" onclick="location.href='diary.html'">日记录</button>
+            <button class="btn setting-btn" onclick="location.href='settings.html'">设置</button>
+        </div>
+    </div>
+
+    <script>
+        // 登录校验
+        if (localStorage.getItem('isLogin') !== 'true' || !localStorage.getItem('currentUser')) {
+            location.href = 'login.html';
+        }
+
+        // 每秒更新时间
+        function updateTime() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hour = String(now.getHours()).padStart(2, '0');
+            const min = String(now.getMinutes()).padStart(2, '0');
+            const sec = String(now.getSeconds()).padStart(2, '0');
+            const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+            const weekday = weekdays[now.getDay()];
+            document.getElementById('datetime').innerText = `${year}年${month}月${day}日 ${hour}:${min}:${sec} ${weekday}`;
+        }
+        updateTime();
+        setInterval(updateTime, 1000);
+    </script>
+</body>
+</html>
